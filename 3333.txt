@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的旅遊規劃 APP</title>
+    <!-- 引入 Tailwind CSS 腳本 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 設定 Varela Round 和 Inter 字體 */
+        @import url('https://fonts.googleapis.com/css2?family=Varela+Round&family=Inter:wght@100..900&display=swap');
+        
+        /* 定義 Tailwind Configuration */
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'cartoon-primary': '#8B5CF6', /* 鮮豔紫色 */
+                        'cartoon-accent': '#EC4899',  /* 亮粉色 */
+                        'cartoon-bg': '#F3F4F6',     /* 輕盈的背景色 */
+                    },
+                }
+            }
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f9fb; /* 輕盈的背景色 */
+        }
+        
+        .title-font {
+            font-family: 'Varela Round', sans-serif;
+        }
+
+        .scrollable-list {
+            max-height: 40vh;
+            overflow-y: auto;
+        }
+
+        /* 專屬按鈕風格：卡通泡泡效果 */
+        .btn-cartoon {
+            transition: all 0.1s ease-out;
+            border-bottom: 4px solid rgba(0, 0, 0, 0.2); /* 底部陰影線 */
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.1);
+            border-radius: 12px; /* 更圓潤 */
+        }
+        .btn-cartoon:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.1), 0 0 10px rgba(139, 92, 246, 0.5); /* 提升並發光 */
+            border-bottom-width: 2px; /* 縮小陰影線 */
+        }
+        .btn-cartoon:active {
+            transform: translateY(2px);
+            border-bottom-width: 0px;
+        }
+        
+        /* 卡片風格：明顯的貼紙/貼圖效果 */
+        .card-cartoon {
+            transition: transform 0.2s ease-out, box-shadow 0.2s ease-out;
+            border: 2px solid #374151; /* 深色邊框 */
+            box-shadow: 6px 6px 0px 0px #374151; /* 明顯的陰影 */
+            border-radius: 16px; 
+        }
+        .card-cartoon:hover {
+            transform: translate(-3px, -3px); /* 輕微移動 */
+            box-shadow: 9px 9px 0px 0px #374151; /* 陰影放大 */
+        }
+        
+        /* Tab 按鈕活動狀態的背景 */
+        .tab-button.active {
+            background-color: #8B5CF6; /* cartoon-primary */
+            color: white;
+            box-shadow: 3px 3px 0px 0px #374151;
+            transform: translateY(-1px);
+        }
+        .tab-button:not(.active) {
+            background-color: #E5E7EB; /* gray-200 */
+            color: #4b5563; /* gray-600 */
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8 min-h-screen">
+
+    <div id="app" class="max-w-6xl mx-auto">
+        <!-- 標題與使用者資訊 -->
+        <header class="mb-8 p-4 bg-white shadow-lg rounded-xl card-cartoon">
+            <h1 class="text-4xl sm:text-5xl font-extrabold text-cartoon-primary mb-2 title-font">
+                🚀 個人化旅遊 APP
+            </h1>
+            <p class="text-sm text-gray-600" id="user-info">
+                <!-- 認證狀態與 ID 將會顯示在這裡 -->
+                連線中...
+            </p>
+        </header>
+
+        <!-- 頂部導航列 (Tab Bar) -->
+        <nav class="mb-8 bg-white p-2 rounded-xl shadow-md flex overflow-x-auto gap-1 card-cartoon !shadow-lg">
+            <button id="nav-dashboard" data-tab="tab-dashboard" class="tab-button flex-grow p-3 text-center font-medium rounded-lg transition-colors duration-150 active">
+                1. 旅程儀表板
+            </button>
+            <button id="nav-summary" data-tab="tab-summary" class="tab-button flex-grow p-3 text-center font-medium rounded-lg transition-colors duration-150">
+                2. 待辦總覽
+            </button>
+            <button id="nav-utilities" data-tab="tab-utilities" class="tab-button flex-grow p-3 text-center font-medium rounded-lg transition-colors duration-150">
+                3. 實用工具
+            </button>
+            <button id="nav-account" data-tab="tab-account" class="tab-button flex-grow p-3 text-center font-medium rounded-lg transition-colors duration-150">
+                4. 帳號資訊
+            </button>
+        </nav>
+
+        <!-- 應用程式主體內容容器 (四個頁籤的內容) -->
+        
+        <!-- Tab 1: 旅程儀表板 (Dashboard) -->
+        <div id="tab-dashboard" class="tab-content">
+            <div class="flex flex-col lg:flex-row gap-8">
+                
+                <!-- 左側欄：旅程管理與列表 -->
+                <div class="lg:w-1/3">
+                    <div class="bg-white p-6 mb-8 card-cartoon">
+                        <h2 class="text-2xl font-semibold text-gray-800 mb-4 border-b-2 border-cartoon-accent pb-2 title-font">📝 新增旅程</h2>
+                        <form id="create-trip-form" class="space-y-4">
+                            <input id="trip-name" type="text" placeholder="旅程名稱 (例如: 北海道滑雪之旅)" required
+                                   class="w-full p-3 border-2 border-gray-400 rounded-xl focus:ring-cartoon-primary focus:border-cartoon-primary">
+                            <input id="trip-destination" type="text" placeholder="目的地 (例如: 日本札幌)" required
+                                   class="w-full p-3 border-2 border-gray-400 rounded-xl focus:ring-cartoon-primary focus:border-cartoon-primary">
+                            <button type="submit" id="create-trip-btn"
+                                    class="btn-cartoon w-full p-3 bg-cartoon-primary text-white font-bold text-lg hover:bg-violet-600">
+                                ✈️ 建立旅程
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="bg-white p-6 card-cartoon">
+                        <h2 class="text-2xl font-semibold text-gray-800 mb-4 border-b-2 border-cartoon-accent pb-2 title-font">🗺️ 我的所有旅程</h2>
+                        <div id="trips-list" class="scrollable-list space-y-3">
+                            <!-- 旅程列表將會在這裡載入 -->
+                            <p class="text-gray-500 text-center py-4" id="trips-status">載入您的旅程中...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 右側欄：當前旅程詳情與待辦清單 -->
+                <div class="lg:w-2/3">
+                    <div id="current-trip-view" class="bg-white p-6 card-cartoon min-h-[500px]">
+                        <h2 class="text-2xl font-bold text-gray-800 mb-4 border-b-2 border-cartoon-primary pb-2 title-font" id="current-trip-title">
+                            請從左側選擇或建立一個旅程
+                        </h2>
+                        
+                        <!-- 旅程詳情區塊，預設隱藏 -->
+                        <div id="trip-details" class="hidden">
+                            <p class="text-lg text-gray-600 mb-6">目的地: <span id="current-trip-destination" class="font-bold text-cartoon-primary"></span></p>
+
+                            <!-- 待辦事項/購物清單添加表單 (更新) -->
+                            <div class="mb-6 border-t-2 border-dashed pt-4">
+                                <h3 class="text-xl font-medium mb-3 text-gray-700 title-font">➕ 旅程清單 (景點/購物/代辦)</h3>
+                                <form id="add-item-form" class="space-y-3">
+                                    <div class="flex flex-col sm:flex-row gap-2">
+                                        <input id="item-name" type="text" placeholder="事項名稱 (例如: 東京鐵塔, 買伴手禮)" required
+                                               class="flex-grow p-3 border-2 border-gray-300 rounded-xl focus:ring-green-500 focus:border-green-500">
+                                        <input id="item-quantity" type="text" placeholder="數量 (例如: 3瓶)"
+                                               class="w-full sm:w-24 p-3 border-2 border-gray-300 rounded-xl focus:ring-green-500 focus:border-green-500">
+                                    </div>
+                                    <input id="item-address" type="text" placeholder="行程地址 (選填, 包含城市名稱)"
+                                           class="w-full p-3 border-2 border-gray-300 rounded-xl focus:ring-cartoon-primary focus:border-cartoon-primary">
+                                    <textarea id="item-notes" placeholder="其他細節/備註 (例如: 營業時間, 尺寸)" rows="2"
+                                              class="w-full p-3 border-2 border-gray-300 rounded-xl focus:ring-cartoon-primary focus:border-cartoon-primary"></textarea>
+                                    
+                                    <button type="submit" id="add-item-btn"
+                                            class="btn-cartoon w-full p-3 bg-green-500 text-white font-bold text-lg hover:bg-green-600">
+                                        ✅ 新增事項
+                                    </button>
+                                </form>
+                            </div>
+
+                            <!-- 待辦事項列表 -->
+                            <div id="trip-items-list" class="scrollable-list space-y-3">
+                                <!-- 待辦事項將會在這裡顯示 -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Tab 2: 待辦總覽 (Summary) -->
+        <div id="tab-summary" class="tab-content hidden p-6 bg-white card-cartoon">
+            <h2 class="text-3xl font-bold text-gray-800 mb-6 title-font">⭐ 2. 待辦總覽</h2>
+            <p class="text-gray-600 mb-4">此處顯示所有旅程中，尚未完成的待辦事項總覽。點擊「查看旅程」可快速切換到該旅程。</p>
+            <div id="summary-items-list" class="space-y-3">
+                <p class="text-gray-500">載入所有待辦事項中...</p>
+            </div>
+        </div>
+        
+        <!-- Tab 3: 實用工具 (Utilities) -->
+        <div id="tab-utilities" class="tab-content hidden p-6 bg-white card-cartoon">
+            <h2 class="text-3xl font-bold text-gray-800 mb-6 title-font">🛠️ 3. 實用工具</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                
+                <!-- 工具卡片 1: Google 翻譯連結 -->
+                <div class="p-5 bg-blue-100 border-2 border-blue-500 rounded-xl shadow-lg">
+                    <h3 class="text-xl font-semibold text-blue-800 mb-3 title-font">💬 Google 翻譯 (手機版連結)</h3>
+                    <p class="text-sm text-blue-600 mb-4">快速開啟手機版 Google 翻譯頁面，方便即時溝通。</p>
+                    <a href="https://translate.google.com/?sl=zh-TW&tl=en&op=translate" target="_blank"
+                       class="btn-cartoon inline-block w-full p-3 text-center bg-blue-500 text-white font-bold hover:bg-blue-600">
+                        ➡️ 前往 Google 翻譯
+                    </a>
+                </div>
+
+                <!-- 工具卡片 2: 匯率計算器 (Mock) -->
+                <div class="p-5 bg-yellow-100 border-2 border-yellow-500 rounded-xl shadow-lg">
+                    <h3 class="text-xl font-semibold text-yellow-800 mb-3 title-font">💰 匯率計算器 (模擬)</h3>
+                    <p class="text-sm text-yellow-600 mb-4">由於無法即時連線匯率服務，此功能僅提供介面展示與模擬計算。</p>
+                    <div class="space-y-3">
+                        <input id="currency-input" type="number" value="100" min="0" 
+                               class="w-full p-3 border-2 border-gray-400 rounded-xl focus:ring-yellow-500" placeholder="輸入金額">
+                        <select id="currency-from" class="w-full p-3 border-2 border-gray-400 rounded-xl">
+                            <option value="TWD">TWD (新臺幣)</option>
+                            <option value="JPY">JPY (日圓)</option>
+                            <option value="USD">USD (美元)</option>
+                            <option value="EUR">EUR (歐元)</option>
+                        </select>
+                        <div class="text-center text-gray-600 font-bold text-xl">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 inline-block text-cartoon-primary" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-11a1 1 0 10-2 0v2H7a1 1 0 100 2h2v2a1 1 0 102 0v-2h2a1 1 0 100-2h-2V7z" clip-rule="evenodd" /></svg>
+                        </div>
+                        <select id="currency-to" class="w-full p-3 border-2 border-gray-400 rounded-xl">
+                            <option value="JPY">JPY (日圓)</option>
+                            <option value="TWD">TWD (新臺幣)</option>
+                            <option value="USD">USD (美元)</option>
+                            <option value="EUR">EUR (歐元)</option>
+                        </select>
+                        <div class="mt-4 p-3 bg-white border-2 border-green-500 rounded-xl text-center font-bold text-lg text-green-700 shadow-md">
+                            預估結果: <span id="currency-result">載入中...</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 工具卡片 3: 緊急聯絡資訊 (保持原樣) -->
+                <div class="p-5 bg-red-100 border-2 border-red-500 rounded-xl shadow-lg">
+                    <h3 class="text-xl font-semibold text-red-800 mb-3 title-font">🚨 緊急聯絡資訊</h3>
+                    <ul class="text-red-600 space-y-2">
+                        <li>當地緊急電話: <span class="font-mono font-bold">119 / 911</span></li>
+                        <li>當地警察: <span class="font-mono font-bold">110</span></li>
+                        <li><span class="font-medium text-gray-700">使館電話</span>: <span class="font-mono">+886-2-XXXX-XXXX (佔位符)</span></li>
+                    </ul>
+                </div>
+
+            </div>
+        </div>
+        
+        <!-- Tab 4: 帳號資訊 (Account) -->
+        <div id="tab-account" class="tab-content hidden p-6 bg-white card-cartoon">
+            <h2 class="text-3xl font-bold text-gray-800 mb-6 title-font">🔑 4. 帳號資訊</h2>
+            <div class="space-y-4">
+                <div class="p-4 bg-gray-200 rounded-xl border-2 border-gray-400 shadow-inner">
+                    <p class="text-gray-600 font-medium">應用程式 ID:</p>
+                    <code id="display-app-id" class="text-cartoon-primary break-all text-sm font-mono">載入中...</code>
+                </div>
+                <div class="p-4 bg-gray-200 rounded-xl border-2 border-gray-400 shadow-inner">
+                    <p class="text-gray-600 font-medium">當前使用者 ID (UID):</p>
+                    <code id="display-user-id" class="text-cartoon-primary break-all text-sm font-mono">載入中...</code>
+                </div>
+                <p class="text-sm text-gray-600 mt-4">此 ID 用於資料庫儲存，確保您的旅程是個人專屬的。</p>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Firebase 腳本 -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { 
+            getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged, setPersistence, browserLocalPersistence
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { 
+            getFirestore, doc, addDoc, setDoc, deleteDoc, onSnapshot, collection, query, updateDoc, arrayUnion, arrayRemove, getDocs, setLogLevel
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // 設定 Firebase 變數 (由 Canvas 環境提供)
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'travel-app-default';
+        const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        let app, db, auth;
+        let userId = null;
+        let currentTripId = null;
+        let trips = [];
+        let activeTabId = 'tab-dashboard'; // 預設活躍頁籤
+
+        // DOM 元素
+        const userInfoEl = document.getElementById('user-info');
+        const tripsListEl = document.getElementById('trips-list');
+        const tripsStatusEl = document.getElementById('trips-status');
+        const currentTripViewEl = document.getElementById('current-trip-view');
+        const currentTripTitleEl = document.getElementById('current-trip-title');
+        const currentTripDestinationEl = document.getElementById('current-trip-destination');
+        const tripDetailsEl = document.getElementById('trip-details');
+        const tripItemsListEl = document.getElementById('trip-items-list');
+        const createTripForm = document.getElementById('create-trip-form');
+        const addItemForm = document.getElementById('add-item-form');
+        
+        // 新增的 Tab 相關 DOM 元素
+        const tabContents = document.querySelectorAll('.tab-content');
+        const tabButtons = document.querySelectorAll('.tab-button');
+        const summaryItemsListEl = document.getElementById('summary-items-list');
+        const displayAppIdEl = document.getElementById('display-app-id');
+        const displayUserIdEl = document.getElementById('display-user-id');
+        
+        // 新增的 Item Form 元素
+        const itemNameEl = document.getElementById('item-name');
+        const itemQuantityEl = document.getElementById('item-quantity');
+        const itemAddressEl = document.getElementById('item-address');
+        const itemNotesEl = document.getElementById('item-notes');
+
+        // --- 輔助函數 ---
+
+        // 取得使用者專屬的旅程 Collection 參考
+        const getTripCollectionRef = (uid) => {
+            return collection(db, `artifacts/${appId}/users/${uid}/trips`);
+        };
+
+        // 處理錯誤並輸出到控制台
+        const handleError = (error, message) => {
+            console.error(`[${message} 發生錯誤]`, error);
+        };
+
+        // --- Firebase 初始化與認證 (略... 與上次相同) ---
+
+        async function initializeFirebase() {
+            try {
+                // 初始化 Firebase 應用程式
+                app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+                setLogLevel('Debug');
+
+                try {
+                    await setPersistence(auth, browserLocalPersistence);
+                } catch (e) {
+                    console.warn("無法設定 Firebase 認證持久性:", e);
+                }
+
+                return new Promise((resolve) => {
+                    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+                        unsubscribe(); 
+                        if (user) {
+                            userId = user.uid;
+                            userInfoEl.textContent = `已登入。使用者 ID (UID): ${userId}`;
+                            resolve(true);
+                        } else {
+                            try {
+                                if (initialAuthToken) {
+                                    await signInWithCustomToken(auth, initialAuthToken);
+                                } else {
+                                    await signInAnonymously(auth);
+                                }
+                            } catch (error) {
+                                handleError(error, "登入失敗");
+                                userId = crypto.randomUUID();
+                                userInfoEl.textContent = `訪客模式 (未認證)。訪客 ID: ${userId}`;
+                                resolve(true);
+                            }
+                        }
+                        renderAccountTab();
+                    });
+                });
+
+            } catch (error) {
+                handleError(error, "Firebase 初始化失敗");
+                userInfoEl.textContent = 'Firebase 初始化錯誤。';
+                return false;
+            }
+        }
+
+        // --- 旅程資料管理 (Firestore) ---
+
+        // 監聽旅程列表的實時變化 (略... 與上次相同)
+        function startTripListener() {
+            if (!userId || !db) return;
+
+            const q = query(getTripCollectionRef(userId));
+
+            onSnapshot(q, (snapshot) => {
+                trips = [];
+                snapshot.forEach((doc) => {
+                    trips.push({ id: doc.id, ...doc.data() });
+                });
+
+                renderTripsList();
+                
+                const currentTripExists = trips.some(t => t.id === currentTripId);
+                if (currentTripId && currentTripExists) {
+                    const currentTrip = trips.find(t => t.id === currentTripId);
+                    if (currentTrip) {
+                        renderCurrentTrip(currentTrip);
+                    }
+                } else if (trips.length > 0) {
+                    selectTrip(trips[0].id);
+                } else {
+                    currentTripId = null;
+                    renderCurrentTrip(null);
+                }
+                
+                if (activeTabId === 'tab-summary') {
+                    renderSummaryTab();
+                }
+
+            }, (error) => {
+                handleError(error, "監聽旅程列表失敗");
+                tripsStatusEl.textContent = '載入資料失敗。';
+            });
+        }
+
+        // 建立新旅程 (略... 與上次相同)
+        async function createNewTrip(name, destination) {
+            if (!userId) {
+                alertUser('請先等待認證完成。');
+                return;
+            }
+            try {
+                const newTrip = {
+                    name: name,
+                    destination: destination,
+                    items: [], 
+                    createdAt: new Date(),
+                };
+                await addDoc(getTripCollectionRef(userId), newTrip);
+                alertUser(`已成功建立旅程：${name}`);
+            } catch (e) {
+                handleError(e, "建立旅程失敗");
+                alertUser('建立旅程失敗，請檢查控制台錯誤訊息。');
+            }
+        }
+
+        // 刪除旅程 (略... 與上次相同)
+        async function deleteTrip(tripId) {
+            if (!confirmAction('確定要永久刪除此旅程嗎？此操作無法撤銷。')) return;
+
+            try {
+                await deleteDoc(doc(db, getTripCollectionRef(userId).path, tripId));
+                alertUser('旅程已刪除。');
+                if (currentTripId === tripId) {
+                    currentTripId = null;
+                    renderCurrentTrip(null);
+                }
+            } catch (e) {
+                handleError(e, "刪除旅程失敗");
+                alertUser('刪除旅程失敗，請檢查控制台錯誤訊息。');
+            }
+        }
+        
+        // ** NEW: 通用項目更新函數 **
+        async function updateItem(tripId, oldItem, newFields) {
+            if (!tripId || !oldItem) return;
+
+            try {
+                const tripDocRef = doc(db, getTripCollectionRef(userId).path, tripId);
+                
+                // 創建新的項目物件
+                const newItem = { ...oldItem, ...newFields };
+                
+                // 1. 從陣列中移除舊項目（必須是完全匹配的物件）
+                await updateDoc(tripDocRef, {
+                    items: arrayRemove(oldItem)
+                });
+                // 2. 將新項目添加到陣列中
+                await updateDoc(tripDocRef, {
+                    items: arrayUnion(newItem)
+                });
+            } catch (e) {
+                handleError(e, "更新待辦事項失敗");
+                alertUser('更新待辦事項失敗。');
+            }
+        }
+
+        // 添加待辦事項到當前旅程 (更新)
+        async function addItem(name, quantity, address, notes) {
+            if (!currentTripId) {
+                alertUser('請先選擇或建立一個旅程。');
+                return;
+            }
+            try {
+                const tripDocRef = doc(db, getTripCollectionRef(userId).path, currentTripId);
+                const newItem = {
+                    id: crypto.randomUUID(), 
+                    name: name, // 事項名稱
+                    quantity: quantity || '1', // 數量/簡短備註
+                    notes: notes, // 詳細備註
+                    address: address, // 地點地址
+                    checked: false,
+                };
+                await updateDoc(tripDocRef, {
+                    items: arrayUnion(newItem)
+                });
+            } catch (e) {
+                handleError(e, "新增待辦事項失敗");
+                alertUser('新增待辦事項失敗。');
+            }
+        }
+
+        // 切換待辦事項的完成狀態 (更新為使用 updateItem 邏輯)
+        async function toggleItemChecked(itemId, isChecked) {
+            if (!currentTripId) return;
+
+            try {
+                const currentTrip = trips.find(t => t.id === currentTripId);
+                if (!currentTrip) return;
+                const oldItem = currentTrip.items.find(item => item.id === itemId);
+                if (!oldItem) return;
+
+                await updateItem(currentTripId, oldItem, { checked: isChecked });
+
+            } catch (e) {
+                handleError(e, "切換待辦事項狀態失敗");
+            }
+        }
+
+        // 移除待辦事項 (更新為使用 arrayRemove 搭配完整的 item object)
+        async function removeItem(itemId) {
+            if (!currentTripId) return;
+
+            try {
+                const tripDocRef = doc(db, getTripCollectionRef(userId).path, currentTripId);
+                const currentTrip = trips.find(t => t.id === currentTripId);
+                if (!currentTrip) return;
+
+                const itemToRemove = currentTrip.items.find(item => item.id === itemId);
+                if (!itemToRemove) return;
+
+                // 移除完整的項目物件
+                await updateDoc(tripDocRef, {
+                    items: arrayRemove(itemToRemove)
+                });
+            } catch (e) {
+                handleError(e, "移除待辦事項失敗");
+            }
+        }
+
+        // --- UI 渲染與互動 ---
+        
+        function alertUser(message) {
+            console.log(`[通知] ${message}`);
+        }
+
+        function confirmAction(message) {
+            console.log(`[確認] ${message}`);
+            return window.confirm(message); 
+        }
+
+        function selectTrip(tripId) {
+            currentTripId = tripId;
+            const trip = trips.find(t => t.id === tripId);
+            renderCurrentTrip(trip);
+            renderTripsList(); 
+        }
+
+        // 渲染旅程列表 (更新卡片樣式)
+        function renderTripsList() {
+            tripsListEl.innerHTML = '';
+
+            if (trips.length === 0) {
+                tripsListEl.innerHTML = '<p class="text-gray-500 text-center py-4">目前沒有旅程，請新增一個！</p>';
+                return;
+            }
+
+            trips.forEach(trip => {
+                const isActive = trip.id === currentTripId;
+                const tripCard = document.createElement('div');
+                // 應用卡通卡片樣式
+                tripCard.className = `trip-card p-4 rounded-xl cursor-pointer transition-all duration-300 flex justify-between items-center ${isActive ? 'bg-cartoon-accent border-l-4 border-white shadow-lg' : 'bg-pink-100 hover:bg-pink-200'} border-2 border-gray-500`;
+                
+                tripCard.innerHTML = `
+                    <div>
+                        <h3 class="font-bold text-lg ${isActive ? 'text-white' : 'text-gray-800'}">${trip.name}</h3>
+                        <p class="text-sm ${isActive ? 'text-pink-200' : 'text-gray-600'}">${trip.destination}</p>
+                    </div>
+                    <button class="delete-btn text-white hover:text-red-700 p-1 rounded-full hover:bg-white ml-4" data-id="${trip.id}" aria-label="Delete Trip">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm4 0a1 1 0 102 0v6a1 1 0 10-2 0V8z" clip-rule="evenodd" />
+                        </svg>
+                    </button>
+                `;
+
+                tripCard.querySelector('div').addEventListener('click', () => selectTrip(trip.id));
+                
+                tripCard.querySelector('.delete-btn').addEventListener('click', (e) => {
+                    e.stopPropagation(); 
+                    deleteTrip(trip.id);
+                });
+                
+                tripsListEl.appendChild(tripCard);
+            });
+        }
+
+        // ** NEW: 進入編輯模式 ** (不變，但樣式會繼承)
+        function enterEditMode(itemEl, item) {
+            // 避免重複編輯
+            if (itemEl.dataset.editing === 'true') return;
+            itemEl.dataset.editing = 'true';
+
+            const originalContent = itemEl.innerHTML;
+            
+            // 替換為編輯表單
+            itemEl.innerHTML = `
+                <form class="edit-form space-y-2">
+                    <input type="text" name="name" placeholder="事項名稱" value="${item.name || ''}" class="w-full p-2 border-2 border-gray-400 rounded-lg text-sm focus:ring-blue-500">
+                    <input type="text" name="quantity" placeholder="數量/簡述" value="${item.quantity || ''}" class="w-full p-2 border-2 border-gray-400 rounded-lg text-sm focus:ring-blue-500">
+                    <input type="text" name="address" placeholder="行程地址 (選填)" value="${item.address || ''}" class="w-full p-2 border-2 border-gray-400 rounded-lg text-sm focus:ring-blue-500">
+                    <textarea name="notes" placeholder="詳細備註" rows="2" class="w-full p-2 border-2 border-gray-400 rounded-lg text-sm focus:ring-blue-500">${item.notes || ''}</textarea>
+                    
+                    <div class="flex justify-end gap-2">
+                        <button type="button" class="cancel-edit-btn p-2 bg-gray-300 text-gray-800 rounded text-sm hover:bg-gray-400 btn-cartoon !shadow-none !border-none">取消</button>
+                        <button type="submit" class="save-edit-btn p-2 bg-cartoon-primary text-white rounded text-sm hover:bg-violet-600 btn-cartoon">儲存</button>
+                    </div>
+                </form>
+            `;
+            
+            // 儲存事件
+            itemEl.querySelector('.edit-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                
+                const form = e.target;
+                const newFields = {
+                    name: form.elements.name.value.trim(),
+                    quantity: form.elements.quantity.value.trim(),
+                    address: form.elements.address.value.trim(),
+                    notes: form.elements.notes.value.trim(),
+                };
+                
+                // 檢查是否有實際變動
+                const hasChanged = newFields.name !== item.name || 
+                                   newFields.quantity !== item.quantity || 
+                                   newFields.address !== item.address ||
+                                   newFields.notes !== item.notes;
+
+                if (hasChanged) {
+                    const saveBtn = itemEl.querySelector('.save-edit-btn');
+                    saveBtn.disabled = true;
+                    saveBtn.textContent = '儲存中...';
+
+                    await updateItem(currentTripId, item, newFields);
+                    // onSnapshot 會自動觸發 re-render
+                } else {
+                    cancelEdit();
+                }
+            });
+
+            // 取消事件
+            itemEl.querySelector('.cancel-edit-btn').addEventListener('click', cancelEdit);
+
+            function cancelEdit() {
+                // 重新觸發 re-render (不夠好，但確保狀態一致)
+                renderCurrentTrip(trips.find(t => t.id === currentTripId));
+            }
+        }
+
+
+        // 渲染當前選中旅程的詳細資訊 (更新)
+        function renderCurrentTrip(trip) {
+            if (!trip) {
+                currentTripTitleEl.textContent = '請從左側選擇或建立一個旅程';
+                tripDetailsEl.classList.add('hidden');
+                return;
+            }
+
+            // 更新標題與目的地
+            currentTripTitleEl.textContent = trip.name;
+            currentTripDestinationEl.textContent = trip.destination;
+            tripDetailsEl.classList.remove('hidden');
+
+            // 渲染待辦事項列表
+            tripItemsListEl.innerHTML = '';
+            const items = trip.items || [];
+            
+            // 排序：未完成的在前，已完成的在後
+            items.sort((a, b) => (a.checked === b.checked) ? 0 : a.checked ? 1 : -1);
+
+            if (items.length === 0) {
+                tripItemsListEl.innerHTML = '<p class="text-gray-500 text-center py-4">此旅程清單為空！</p>';
+                return;
+            }
+
+            items.forEach(item => {
+                const itemEl = document.createElement('div');
+                // 預設不是編輯狀態
+                itemEl.dataset.editing = 'false'; 
+                // 更新事項卡片樣式
+                itemEl.className = `flex flex-col p-4 rounded-xl border-2 border-gray-400 transition-shadow ${item.checked ? 'bg-green-100/50 border-green-500 line-through text-gray-500' : 'bg-white hover:bg-yellow-50 shadow-md'}`;
+                
+                // 事項主體 (名稱, 數量, 操作按鈕)
+                let innerHTML = `
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="flex items-center flex-grow cursor-pointer">
+                            <input type="checkbox" data-id="${item.id}" ${item.checked ? 'checked' : ''} 
+                                   class="form-checkbox h-6 w-6 text-cartoon-primary rounded-full focus:ring-cartoon-primary border-gray-400 toggle-checkbox">
+                            <span class="ml-3 text-lg font-semibold ${item.checked ? 'text-gray-500' : 'text-gray-800'} title-font">
+                                ${item.name}
+                            </span>
+                            <span class="ml-2 text-sm text-cartoon-accent font-bold">
+                                (${item.quantity || '1'})
+                            </span>
+                        </label>
+                        <div class="flex items-center space-x-2">
+                            <button class="edit-item-btn text-blue-500 hover:text-blue-700 p-1 rounded-full hover:bg-blue-100" data-id="${item.id}" aria-label="Edit Item">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zm-5.464 5.464l-.793.793-2.828-2.828.793-.793 2.828 2.828zm-2.828 2.828L6.172 15H4a1 1 0 01-1-1v-2.172l5.464-5.464 2.828 2.828z" clip-rule="evenodd" fill-rule="evenodd"/></svg>
+                            </button>
+                            <button class="remove-item-btn text-red-500 hover:text-red-700 p-1 rounded-full hover:bg-red-100" data-id="${item.id}" aria-label="Remove Item">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                `;
+
+                // 詳細備註顯示
+                if (item.notes) {
+                    innerHTML += `<p class="text-xs text-gray-600 italic ml-8 border-l-2 border-cartoon-accent pl-2 mb-2">備註: ${item.notes}</p>`;
+                }
+                
+                // 地址、地圖與交通連結
+                if (item.address) {
+                    const encodedAddress = encodeURIComponent(item.address);
+                    const mapLink = `https://www.google.com/maps/search/?api=1&query=${encodedAddress}`;
+                    // 使用 'daddr=' 來設定目的地，方便規劃路線
+                    const directionLink = `https://www.google.com/maps/dir/?api=1&destination=${encodedAddress}`; 
+
+                    innerHTML += `
+                        <div class="flex items-center justify-between mt-1 pt-2 border-t border-dashed border-gray-400">
+                            <span class="text-xs text-gray-700 font-medium">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 inline mr-1 text-red-500" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd" />
+                                </svg>
+                                ${item.address}
+                            </span>
+                            <div class="flex space-x-2 text-sm font-semibold">
+                                <a href="${mapLink}" target="_blank" class="text-blue-600 hover:text-blue-800 hover:underline">地圖 (搜尋)</a>
+                                <span>|</span>
+                                <a href="${directionLink}" target="_blank" class="text-green-600 hover:text-green-800 hover:underline">交通 (導航)</a>
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                itemEl.innerHTML = innerHTML;
+
+                // 待辦事項切換事件
+                itemEl.querySelector('.toggle-checkbox').addEventListener('change', (e) => {
+                    toggleItemChecked(item.id, e.target.checked);
+                });
+
+                // 移除待辦事項事件
+                itemEl.querySelector('.remove-item-btn').addEventListener('click', () => {
+                    removeItem(item.id);
+                });
+                
+                // 編輯按鈕事件
+                itemEl.querySelector('.edit-item-btn').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    enterEditMode(itemEl, item);
+                });
+
+                tripItemsListEl.appendChild(itemEl);
+            });
+        }
+        
+        // --- Tab 頁籤管理 (略... 與上次相同) ---
+
+        function showTab(tabId) {
+            activeTabId = tabId;
+            
+            tabContents.forEach(content => {
+                content.classList.add('hidden');
+            });
+            document.getElementById(tabId).classList.remove('hidden');
+
+            tabButtons.forEach(button => {
+                if (button.dataset.tab === tabId) {
+                    button.classList.add('active');
+                } else {
+                    button.classList.remove('active');
+                }
+            });
+
+            if (tabId === 'tab-summary') {
+                renderSummaryTab();
+            }
+            if (tabId === 'tab-account') {
+                renderAccountTab();
+            }
+        }
+        
+        // Tab 2: 待辦總覽 渲染邏輯 (更新樣式)
+        function renderSummaryTab() {
+            summaryItemsListEl.innerHTML = '<p class="text-gray-500 p-4">正在整理待辦事項清單...</p>';
+            
+            const incompleteItems = [];
+            let totalIncomplete = 0;
+
+            trips.forEach(trip => {
+                (trip.items || []).forEach(item => {
+                    if (!item.checked) {
+                        totalIncomplete++;
+                        incompleteItems.push({
+                            name: item.name, 
+                            tripName: trip.name,
+                            tripId: trip.id
+                        });
+                    }
+                });
+            });
+            
+            summaryItemsListEl.innerHTML = '';
+
+            if (totalIncomplete === 0) {
+                summaryItemsListEl.innerHTML = '<p class="text-green-700 font-bold p-4 bg-green-200 rounded-xl border-2 border-green-500 shadow-lg title-font">🎉 恭喜！所有旅程的待辦事項都已完成！</p>';
+                return;
+            }
+            
+            const headerEl = document.createElement('p');
+            headerEl.className = 'text-xl font-bold text-red-600 mb-4 title-font';
+            headerEl.textContent = `🚨 共有 ${totalIncomplete} 個未完成事項待處理 🚨`;
+            summaryItemsListEl.appendChild(headerEl);
+
+            incompleteItems.forEach(item => {
+                const itemEl = document.createElement('div');
+                itemEl.className = 'p-4 bg-white border-2 border-gray-400 rounded-xl flex items-center justify-between shadow-md hover:shadow-lg transition';
+                
+                itemEl.innerHTML = `
+                    <div>
+                        <p class="font-bold text-lg text-gray-800 title-font">${item.name}</p>
+                        <p class="text-sm text-cartoon-primary font-semibold">屬於：${item.tripName}</p>
+                    </div>
+                    <button class="view-trip-btn btn-cartoon p-2 bg-cartoon-primary text-white text-sm hover:bg-violet-600 !shadow-none !border-none" data-trip-id="${item.tripId}">
+                        查看旅程
+                    </button>
+                `;
+
+                itemEl.querySelector('.view-trip-btn').addEventListener('click', (e) => {
+                    const tripId = e.target.dataset.tripId;
+                    selectTrip(tripId);
+                    showTab('tab-dashboard'); 
+                });
+
+                summaryItemsListEl.appendChild(itemEl);
+            });
+        }
+        
+        // Tab 4: 帳號資訊 渲染邏輯 (略... 與上次相同)
+        function renderAccountTab() {
+            displayAppIdEl.textContent = appId;
+            displayUserIdEl.textContent = userId || '未連線或訪客模式';
+        }
+        
+        // ** NEW: 匯率模擬計算邏輯 ** (不變，但樣式會繼承)
+        function setupCurrencyMock() {
+            const inputEl = document.getElementById('currency-input');
+            const fromEl = document.getElementById('currency-from');
+            const toEl = document.getElementById('currency-to');
+            const resultEl = document.getElementById('currency-result');
+            
+            // 模擬匯率 (以 1 TWD 為基礎)
+            const MOCK_RATES = {
+                TWD: 1.0,
+                USD: 0.032, 
+                JPY: 4.8,   
+                EUR: 0.030
+            };
+
+            function calculate() {
+                const amount = parseFloat(inputEl.value) || 0;
+                const from = fromEl.value;
+                const to = toEl.value;
+
+                if (amount <= 0 || !MOCK_RATES[from] || !MOCK_RATES[to]) {
+                    resultEl.textContent = '請輸入有效金額';
+                    return;
+                }
+
+                if (from === to) {
+                    resultEl.textContent = `${amount.toFixed(2)} ${to}`;
+                    return;
+                }
+
+                // 計算交叉匯率 (FROM to TO)
+                const crossRate = MOCK_RATES[to] / MOCK_RATES[from];
+                const converted = amount * crossRate;
+
+                resultEl.textContent = `${converted.toFixed(2)} ${to}`;
+            }
+
+            // 監聽輸入與選擇變化
+            inputEl.addEventListener('input', calculate);
+            fromEl.addEventListener('change', calculate);
+            toEl.addEventListener('change', calculate);
+
+            // 初始計算
+            calculate();
+        }
+
+
+        // --- 事件監聽器 ---
+
+        // 建立旅程表單提交 (略... 與上次相同)
+        createTripForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('trip-name').value.trim();
+            const destination = document.getElementById('trip-destination').value.trim();
+            
+            if (name && destination) {
+                const btn = document.getElementById('create-trip-btn');
+                btn.disabled = true;
+                btn.textContent = '建立中...';
+                
+                await createNewTrip(name, destination);
+                
+                btn.disabled = false;
+                btn.textContent = '✈️ 建立旅程';
+
+                createTripForm.reset();
+            }
+        });
+
+        // 新增待辦事項表單提交 (略... 與上次相同)
+        addItemForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const name = itemNameEl.value.trim();
+            const quantity = itemQuantityEl.value.trim();
+            const address = itemAddressEl.value.trim();
+            const notes = itemNotesEl.value.trim();
+
+            if (name && currentTripId) {
+                const btn = document.getElementById('add-item-btn');
+                btn.disabled = true;
+                btn.textContent = '新增中...';
+
+                await addItem(name, quantity, address, notes);
+
+                btn.disabled = false;
+                btn.textContent = '✅ 新增事項';
+                
+                // 清空輸入框
+                itemNameEl.value = '';
+                itemQuantityEl.value = '';
+                itemAddressEl.value = '';
+                itemNotesEl.value = '';
+                itemNameEl.focus();
+            }
+        });
+        
+        // Tab 按鈕點擊事件 (略... 與上次相同)
+        tabButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                showTab(button.dataset.tab);
+            });
+        });
+
+        // --- 啟動應用程式 ---
+
+        window.onload = async () => {
+            const isReady = await initializeFirebase();
+            
+            if (isReady && userId) {
+                startTripListener();
+                setupCurrencyMock(); // 初始化匯率計算器
+            } else {
+                tripsStatusEl.textContent = '無法連線到資料庫，請檢查設定。';
+            }
+            
+            showTab('tab-dashboard');
+        };
+
+    </script>
+</body>
+</html>
